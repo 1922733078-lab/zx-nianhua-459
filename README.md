@@ -1,37 +1,65 @@
-# ZX-Nianhua-459: An Expert-Annotated Benchmark of Zhuxian Woodblock New Year Prints
+# ZX-Nianhua-459: Zhuxian Woodblock New Year Print Benchmark
 
-ZX-Nianhua-459 是首个公开的朱仙镇木版年画（国家级非物质文化遗产）专家标注图像基准，随包发布判定标准原文与逐样本实验输出。它支撑论文《基于"规则即标准"的系统一决策模型专家鉴赏力研究——以朱仙镇木版年画为例》(Encoding Expert Connoisseurship in System One Decision Models through Rules as Criteria) 的全部数字复算。
+This repository contains the annotations, written evaluation criteria, frozen manifests, model prediction files (`116` JSONL logs), summary tables, and Python evaluation/analysis scripts (`scripts/`) for the **ZX-Nianhua-459** Zhuxian woodblock New Year print benchmark.
 
-Zhuxian woodblock New Year prints are one of the oldest production centres of Chinese nianhua and a national intangible cultural heritage. This repository releases the first expert-annotated image benchmark of the genre: **459 museum photographs** over **six typological classes**, each labelled with an expert **visual-quality grade (1–5)** and **defect metadata**, together with the **verbatim written criteria** (class definitions, boundary rules, grading scale) used by the annotating expert, a frozen few-shot exemplar manifest, and the **complete per-sample evaluation outputs** of the paper (116 result files, analysis tables).
+## Notes on Data, Annotation, and Licensing
 
-## Contents
+- **Photography source and archive status**: Print photos were photographed personally by the first author in April 2026 under fixed capture settings; no separate third-party museum or institutional distribution license was obtained. Beginning with `v1.1.0` (2026-12-07), the raw photo archive (`zx-nianhua-459-images-v1.0.0.zip`) has been removed from GitHub Releases so public distribution stays scoped to annotations, criteria, prediction logs, and scripts.
+- **License**: Files in this repository (CSV annotations, criteria texts, manifests, analysis tables, prediction JSONLs, and scripts) are released under **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** — see `LICENSE`. Commercial use requires prior written permission (`1922733078@qq.com`).
+- **Annotation workflow**: Six-class labels, 1–5 photographic quality scores, and defect tags (`background_table`, `finger_in_frame`, `colour_cast`, `crease`, etc.) were coded by one initial annotator and reviewed/adjudicated by a university professor of art and design (`manual_review` column). No multi-annotator parallel coding / inter-rater κ is reported.
+- **Sample counts (`459` vs. `458`)**: `annotations/classification_and_quality.csv` lists `459` records (`train: 368`, `val: 46`, `test: 45`). One truncated PNG (`05_戏曲故事/018_举坛挥刀四人混战_IMG20260430152104.png`, missing its `IEND` chunk) is recorded in `annotations/exclusions.json` and excluded from all splits, leaving `458` effective samples (`train: 367`, `val: 46`, `test: 45`). A duplicate `"curated selection"` source folder (12 files) is likewise excluded.
+
+## Repository Structure
 
 | Path | Description |
 |---|---|
-| `annotations/classification_and_quality.csv` | Ground truth: class, quality grade (1–5), defect deductions, train/val/test split (367/46/45), per-image metadata (Chinese) |
-| `annotations/fewshot_manifest.json` | Frozen few-shot exemplar list (2 per class, deterministic ordering) |
-| `annotations/exclusions.json` | Documented exclusions (one truncated file; policy against the duplicate "curated selection" folder) |
-| `criteria/` | Verbatim expert criteria texts (six-class definitions, boundary rules R1–R7, five-grade quality scale; plus WikiArt control criteria) |
-| `results/raw/` | 116 per-sample prediction files (JSON Lines), one per model×task×condition |
-| `results/metrics.csv` | Aggregated metrics for all runs |
-| `results/analysis/` | Significance tests (bootstrap 95% CIs + exact McNemar), calibration, stratified, boundary-case and efficiency tables |
-| `docs/wikiart_bench_manifest.csv` | Frozen 320-item WikiArt control manifest (WikiArt images are NOT redistributed here due to third-party rights; obtain them from WikiArt sources) |
-| Release asset `zx-nianhua-459-images-v1.0.0.zip` | All 459 photographs (six class folders) + the annotation CSV |
+| `annotations/classification_and_quality.csv` | Ground truth for 459 rows (6 classes `01`–`06`, quality `1`–`5`, defect scores/tags, split, review flag) |
+| `annotations/fewshot_manifest.json` | Deterministic few-shot exemplar list (2 `train` exemplars per class) |
+| `annotations/exclusions.json` | Excluded truncated sample metadata |
+| `criteria/` | Written evaluation criteria (`criteria_six_classes.txt`, `criteria_boundary_rules.txt`, `criteria_quality_scale.txt`, and WikiArt control texts) |
+| `results/raw/` | 116 per-sample prediction JSONL files |
+| `results/metrics.csv` | Run-level metrics table |
+| `results/analysis/` | Recomputed summary, calibration (`tempscale.csv`), stratified, boundary, efficiency, and paired bootstrap/McNemar (`significance.csv`) CSVs |
+| `scripts/` | Data loading, validation, model inference runners, and `analysis.py` (`repo_paths.py` handles paths) |
+| `docs/` | `DATA_FORMAT.md`, `wikiart_bench_manifest.csv` (320-item manifest; WikiArt images not included), and historical checksum record |
 
-**Images are distributed as a GitHub Release asset** (see [Releases](../../releases)); the git tree carries only metadata and results. Download the zip, verify against `docs/SHA256SUMS-images.txt`, and extract next to this repository.
+## Usage
 
-## Dataset card
+### Recompute Tables from `results/raw/` (No Images Needed)
 
-- **Collection**: 459 photographs of Zhuxian woodblock New Year prints, museum documentation campaign (April 2026), fixed capture settings. Photographs deliberately retain desk backgrounds, fingers, shadows, colour casts and creases; these defects are annotated and are part of the task.
-- **Typology (six classes)**: (a) martial door gods 114; (b) infant/child motifs 84; (c) ladies/beauties 17; (d) civil-official deities 86; (e) opera scenes 124; (f) auspicious non-figural 34. Split: train 367 / val 46 / test 45 (effective; see exclusions).
-- **Quality grades**: per-image expert grade 1–5 per the released scale in `criteria/criteria_quality_scale.txt`.
-- **Known issues / erratum**: an earlier internal count of 460 included one truncated file (excluded; see `annotations/exclusions.json`) — the public release is the corrected 459-image corpus. A byte-identical "curated selection" duplicate folder (12 files) exists in the source collection and is excluded from the release; do not mix it in.
-- **Reproducibility**: every number in the paper is recomputable from `results/raw/` per-sample outputs alone (macro-F1, accuracy, MAE, ECE, bootstrap CIs, McNemar tests). See `docs/DATA_FORMAT.md`. Evaluation **code** is not part of this release and will be released upon paper acceptance.
+```bash
+python3 scripts/analysis.py summarize
+python3 scripts/analysis.py calibration
+python3 scripts/analysis.py boundary
+python3 scripts/analysis.py stratified
+python3 scripts/analysis.py efficiency
+python3 scripts/analysis.py tempscale
+python3 scripts/analysis.py significance pred_m1_t1_R.jsonl pred_m2_t1_R.jsonl
+```
 
-## License
+Paths default to the local repo directories (`annotations/`, `criteria/`, `results/`). Set `ZX_ANALYSIS_DIR` to write outputs elsewhere.
 
-Released under **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** — see `LICENSE`. You may use, share and adapt the material for non-commercial purposes with attribution. **Commercial use in any form (including commercial products, paid services, commercial model training, or commercial evaluation) requires prior written permission** — contact: 1922733078@qq.com.
+### Run Inference / Data Validation Locally
+
+Point the environment variables to your own local image and model directories before running `validate.py` or `run_*.py`:
+
+```bash
+export ZX_IMAGE_DIR=/path/to/images      # folders 01_门神武将 ... 06_瑞兽其他
+export ZX_MODELS_DIR=/path/to/models     # checkpoints M1, M2, M3, M4_5, M5
+export ZX_WIKIART_DIR=/path/to/wikiart   # optional WikiArt control benchmark dir
+python3 scripts/validate.py
+python3 scripts/run_m2.py
+```
+
+## Six Classes
+
+- `01_门神武将` (Martial door gods): 114
+- `02_童子娃娃` (Infant/child motifs): 84
+- `03_仕女美人` (Ladies/beauties): 17
+- `04_文官神像` (Civil-official deities): 86
+- `05_戏曲故事` (Opera scenes): 124 (`123` effective after exclusion)
+- `06_瑞兽其他` (Auspicious non-figural): 34
 
 ## Citation
 
-Paper under review; a formal citation (and arXiv DOI) will be added here upon posting. Until then, please cite this repository.
+Manuscripts under review; bibliographic citations will be updated here upon publication.
