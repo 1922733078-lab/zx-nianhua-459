@@ -16,4 +16,8 @@ One JSON object per line per model, task, and condition:
 Naming pattern: `pred_{model}_{task}_{condition}[_variant][_split].jsonl` (`m1` JEV-27B-VL Q4, `m2` Qwen3-VL-8B, `m3` Qwen3-VL-30B-A3B, `vit_s16`, `vit_b16`, `resnet50`, `clip`, `siglip`; conditions `N/R/S/RS/S2/RS2/Rdef/Rbr/Rop/K1/K2/K4/Rfix/Rfix2`).
 
 ## Recomputing Tables
-Tables in `results/analysis/` (`summary_table.csv`, `significance.csv`, `boundary_cases.csv`, `stratified.csv`, `efficiency.csv`, `tempscale.csv`) can be recomputed from `results/raw/*.jsonl` via `python3 scripts/analysis.py <command>` (seed `0`, 10k bootstrap + McNemar test). Note: starting in `v1.1.0`, the raw image zip is no longer hosted in Releases.
+Tables in `results/analysis/` (`summary_table.csv`, `significance.csv`, `boundary_cases.csv`, `stratified.csv`, `efficiency.csv`, `tempscale.csv`) can be recomputed from `results/raw/*.jsonl` via `python3 scripts/analysis.py <command>` (seed `0`, 10k bootstrap + McNemar test).
+
+## Image archive versions
+
+The [historical checksum](SHA256SUMS-images.txt) applies to the original v1.0.0 ZIP of processed PNGs, withdrawn in v1.1.0. A later local derivative has different file bytes because embedded provenance metadata was removed. The image pixels, filenames, and annotations are unchanged. A file without embedded credentials may still have undergone image processing. Neither archive is available from GitHub Releases.
